@@ -288,6 +288,8 @@ kbd{display:none;position:absolute;top:5px;right:7px;font:600 10px/1 system-ui;o
 .room h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .room h3 em{font-style:normal;font-size:12px;font-weight:800;color:#241b05;background:var(--gold);padding:3px 9px;border-radius:999px}
 .room p{margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.room.friend{background:linear-gradient(160deg,#12303a,#16211b 62%);border-color:rgba(143,211,255,.45)}
+.room.friend h3 em{background:#8fd3ff;color:#06222c}
 .room.tour{background:linear-gradient(160deg,#2c2611,#16211b 62%);border-color:rgba(217,180,91,.5)}
 .rb2{display:flex;gap:8px;flex-wrap:wrap}
 .rbtn{flex:1;min-width:132px;height:48px;border-radius:12px;border:0;font-weight:800;font-size:15px;background:var(--gold);color:#241b05;padding:0 10px}
@@ -1559,6 +1561,9 @@ function renderLobby(){
   const ts=G.tstats;
   let html='<div class="wallet"><span>金币</span><b>'+fmt(c)+'</b>'+(cs>0?'<small>其中 '+fmt(cs)+' 在常规场桌上</small>':'')+'</div>';
   if(busy) html+='<p class="note">这一手打完才能换场。</p>';
+  html+='<div class="room friend"><h3>好友房 <em>联机 · 新</em></h3><p>开个房间，把链接发给朋友一起玩，空位由 AI 补满 6 人 · 常规局或锦标赛 · 房间专用筹码，不动金币</p>'+
+    '<div class="rb2"><button class="rbtn" data-l="rhost"'+(busy||T?" disabled":"")+'>开房间</button><button class="rbtn ghost" data-l="rjoin"'+(busy||T?" disabled":"")+'>加入房间</button></div>'+
+    (netOK()?'':'<p class="tstat">这里是预览窗口，不能联机；请在你的 GitHub 网址上打开。</p>')+'</div>';
   html+='<div class="room"><h3>常规场</h3><p>盲注 5/10 · 每次从金币买入 1,000 · 输光可以再买入 · 离桌时筹码换回金币</p>'+
     '<div class="rb2"><button class="rbtn" data-l="cash"'+(cashDis?" disabled":"")+'>'+cashLbl+'</button>'+
     '<button class="rbtn ghost" data-l="newtable"'+(busy||T||(c<START&&cs<=0)?" disabled":"")+'>换一桌新对手</button></div></div>';
@@ -1568,9 +1573,6 @@ function renderLobby(){
     (c<TOUR_FEE&&!T?'<p class="tstat">先去常规场把金币赢到 5,000 以上再来。</p>':'')+
     '<p class="tstat">参赛 '+ts.played+' 次 · 冠军 '+ts.wins+' 次 · 最好名次 '+(ts.best?"第 "+ts.best+" 名":"—")+' · 锦标赛累计 '+(ts.net>0?"+":"")+fmt(ts.net)+'</p></div>';
   if(c<START&&!T) html+='<div class="room"><h3>金币不够了</h3><p>可以领取 1,000 救济金继续，领取次数会记入战绩。</p><div class="rb2"><button class="rbtn" data-l="relief">领取救济金 1,000</button></div></div>';
-  html+='<div class="room"><h3>好友房 <em>联机</em></h3><p>开个房间，把链接发给朋友一起玩，空位由 AI 补满 6 人 · 常规局或锦标赛 · 房间专用筹码，不动金币</p>'+
-    (netOK()?'<div class="rb2"><button class="rbtn" data-l="rhost"'+(busy||T?" disabled":"")+'>开房间</button><button class="rbtn ghost" data-l="rjoin"'+(busy||T?" disabled":"")+'>加入房间</button></div>'
-            :'<p class="tstat">联机要在 https 网址上打开，例如你的 GitHub Pages 网址。</p>')+'</div>';
   html+='<p class="note">金币是虚拟的，只在这个游戏里用，自动存在本机浏览器。</p>';
   $("lobbyBody").innerHTML=html;
 }
@@ -1602,8 +1604,8 @@ const TT=()=>G.mode==="tour"?G.tour:(G.mode==="room"&&G.room&&G.room.format==="t
 const useLocal=()=>/[?&]net=local\b/.test(location.search);
 function netOK(){
   if(useLocal()) return typeof BroadcastChannel!=="undefined";
-  const secure=location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1";
-  return secure&&window.self===window.top&&typeof RTCPeerConnection!=="undefined";
+  const okProto=location.protocol==="https:"||location.protocol==="file:"||location.hostname==="localhost"||location.hostname==="127.0.0.1";
+  return okProto&&window.self===window.top&&typeof RTCPeerConnection!=="undefined";
 }
 const escHtml=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cleanName=s=>String(s==null?"":s).replace(/[<>&"'`\\]/g,"").replace(/\s+/g," ").trim().slice(0,8);
@@ -2188,6 +2190,10 @@ function renderRoomSheet(){
     html='<div class="field"><label for="rCode">房间号</label><input id="rCode" maxlength="6" autocapitalize="characters" autocomplete="off" value="'+escHtml(F.code||"")+'" placeholder="6 位字母和数字"></div>'+
       '<div class="field"><label for="rName">你的昵称</label><input id="rName" maxlength="8" autocomplete="nickname" value="'+escHtml(NET.name||"")+'" placeholder="例如：小明"></div>'+
       st+'<div class="rb2"><button class="rbtn" data-r="join">加入</button></div>';
+  }else if(NET.stage==="unsupported"){
+    $("roomTitle").textContent="好友房";
+    html='<p class="rstatus err">这里不能联机。</p><p class="note">你现在是在预览窗口（例如 claude.ai 聊天旁边的页面）里打开的，浏览器不允许这里建立联机连接。请用你的 GitHub 网址打开游戏，例如 <b>https://你的用户名.github.io/texas-poker/</b>，再点「开房间」。</p>'+
+      '<div class="rb2" style="margin-top:12px"><button class="rbtn ghost" data-close-room="1">知道了</button></div>';
   }else if(NET.stage==="connecting"){
     $("roomTitle").textContent="好友房";
     html=st+'<div class="rb2"><button class="rbtn ghost" data-r="cancel">取消</button></div>';
@@ -2214,6 +2220,7 @@ function renderRoomSheet(){
 $("roomBody").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   unlockAudio(); keepAwake();
+  if(b.dataset.closeRoom){ closeSheets(); return; }
   if(b.dataset.rf){ NET.form.format=b.dataset.rf; keepNameDraft(); renderRoomSheet(); return; }
   if(b.dataset.rb){ NET.form.buyin=+b.dataset.rb; keepNameDraft(); renderRoomSheet(); return; }
   if(b.dataset.rc){ NET.form.clock=+b.dataset.rc; keepNameDraft(); renderRoomSheet(); return; }
@@ -2925,8 +2932,8 @@ $("lobbyBody").addEventListener("click",e=>{
     }
     G.tourArm=0; startTournament();
   }else if(a==="relief") doRelief();
-  else if(a==="rhost"){ NET.stage="setup"; setRoomStatus(""); openRoomPanel(); }
-  else if(a==="rjoin"){ NET.stage="join"; setRoomStatus(""); openRoomPanel(); }
+  else if(a==="rhost"){ NET.stage=netOK()?"setup":"unsupported"; setRoomStatus(""); openRoomPanel(); }
+  else if(a==="rjoin"){ NET.stage=netOK()?"join":"unsupported"; setRoomStatus(""); openRoomPanel(); }
 });
 $("resultBody").addEventListener("click",e=>{
   const b=e.target.closest("[data-r]");
