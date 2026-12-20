@@ -1,5 +1,5 @@
 /* 离线缓存。改了游戏想让大家尽快拿到新版: 把 CACHE 的版本号加一 */
-const CACHE = "dzpoker-v4.2";
+const CACHE = "dzpoker-v4.3";
 const ASSETS = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png",
